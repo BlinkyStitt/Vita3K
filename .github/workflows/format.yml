@@ -64,6 +64,8 @@ concurrency:
   cancel-in-progress: true
 'on':
   push:
+    branches-ignore: ["master"]
+    tags: ["**"]
     paths:
     - .clang-format
     - vita3k/**
