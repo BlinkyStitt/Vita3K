@@ -119,6 +119,8 @@ jobs:
 
           ccache:p
 
+          python:p
+
           cmake:p
 
           lld:p
