@@ -57,7 +57,7 @@ jobs:
           cache_path: C:\msys2-ccache
           qt_install_deps: 'false'
         - platform: macos-x64
-          runs_on: macos-latest
+          runs_on: macos-26-intel
           cmake_preset: ci-macos-x64
           cache_path: ~/Library/Caches/ccache
           qt_install_deps: 'false'
