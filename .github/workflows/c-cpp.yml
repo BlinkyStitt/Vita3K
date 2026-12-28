@@ -385,7 +385,7 @@ jobs:
 
           Vita3K Build: ${{ env.BUILD_VARIABLE }}'
 concurrency:
-  group: pr-ci-c-cpp.yml-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  group: pr-ci-c-cpp.yml-${{ github.event_name }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref_type == 'branch' && github.run_attempt == '1' && github.ref) || github.run_id }}
   cancel-in-progress: true
 'on':
   push:
