@@ -121,6 +121,8 @@ jobs:
 
           cmake:p
 
+          python:p
+
           lld:p
 
           ninja:p
