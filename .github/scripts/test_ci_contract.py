@@ -1,8 +1,11 @@
 import io
 import json
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
-from ci_changes import changed_files, needs_validation, path_match
+from ci_changes import changed_files, main, needs_validation, path_match
 from ci_gate import verify
 
 
@@ -66,6 +69,24 @@ class CIContractTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             changed_files("https://api.github.com", "owner/repo", 2, 1, "token", opener)
+
+    def test_only_a_covered_push_skips_validation(self):
+        for coverage, expected in [("true", "false"), ("false", "true"), ("", "true")]:
+            with self.subTest(coverage=coverage), TemporaryDirectory() as directory:
+                event = Path(directory) / "event.json"
+                event.write_text("{}")
+                output = Path(directory) / "output"
+                with patch.dict(
+                    "os.environ",
+                    {
+                        "GITHUB_EVENT_PATH": str(event),
+                        "GITHUB_EVENT_NAME": "push",
+                        "GITHUB_OUTPUT": str(output),
+                        "CI_PUSH_COVERED": coverage,
+                    },
+                ):
+                    main()
+                self.assertEqual(output.read_text(), f"run_validation={expected}\n")
 
     def test_gate_success_and_expected_skip(self):
         for flag, result in [("true", "success"), ("false", "skipped")]:

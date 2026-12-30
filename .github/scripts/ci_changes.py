@@ -89,8 +89,9 @@ def changed_files(api, repo, number, count, token, opener=urllib.request.urlopen
 def main():
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as stream:
         event = json.load(stream)
-    run = True
-    if os.environ["GITHUB_EVENT_NAME"] == "pull_request":
+    event_name = os.environ["GITHUB_EVENT_NAME"]
+    run = not (event_name == "push" and os.environ.get("CI_PUSH_COVERED") == "true")
+    if event_name == "pull_request":
         count = event["pull_request"]["changed_files"]
         if count < 3000:
             files = changed_files(

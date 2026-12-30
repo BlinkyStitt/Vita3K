@@ -17,9 +17,24 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         persist-credentials: false
+    - id: push-coverage
+      if: github.event_name == 'push' && github.ref_type == 'branch' && github.ref_name != github.event.repository.default_branch
+      env:
+        GH_TOKEN: ${{ github.token }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: |
+        if pulls=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+          -f state=open -f "base=$DEFAULT_BRANCH" -f "head=$GITHUB_REPOSITORY_OWNER:$GITHUB_REF_NAME") &&
+          jq -e --arg repo "$GITHUB_REPOSITORY" --arg base "$DEFAULT_BRANCH" \
+            --arg ref "$GITHUB_REF_NAME" --arg sha "$GITHUB_SHA" \
+            'any(.[]; .state == "open" and .base.ref == $base and .head.repo.full_name == $repo
+              and .head.ref == $ref and .head.sha == $sha)' <<< "$pulls" >/dev/null; then
+          echo "covered=true" >> "$GITHUB_OUTPUT"
+        fi
     - id: paths
       env:
         GH_TOKEN: ${{ github.token }}
+        CI_PUSH_COVERED: ${{ steps.push-coverage.outputs.covered }}
         CI_INCLUDE_PATHS: '[]'
         CI_IGNORE_PATHS: '["**.md"]'
       run: python3 .github/scripts/ci_changes.py
@@ -120,6 +135,8 @@ jobs:
           ccache:p
 
           cmake:p
+
+          python:p
 
           lld:p
 
@@ -301,7 +318,7 @@ jobs:
     - ci_changes
     if: ${{ needs.ci_changes.outputs.run_validation == 'true' }}
   ci_gate:
-    name: CI (c-cpp.yml)
+    name: ${{ github.event_name == 'pull_request' && 'CI (c-cpp.yml)' || 'Build summary (push)' }}
     if: ${{ !cancelled() }}
     needs:
     - ci_changes
